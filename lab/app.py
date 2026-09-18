@@ -1,0 +1,84 @@
+"""Test lab: one app, two personalities.
+
+create_app(vulnerable=True) has one known bug per bob check; create_app(False)
+is the same site with every bug fixed. Tests scan both: bob must find each bug
+in the first and nothing in the second.
+
+The dangerous bugs are simulated (command injection, file reads) so the lab
+cannot hurt the machine it runs on. It binds to 127.0.0.1 only.
+"""
+from __future__ import annotations
+
+import html
+
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+
+PAGE = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>{title} - Acme Widgets</title>
+{head}</head>
+<body>
+<nav><a href="/">Home</a> <a href="/about">About</a> <a href="/products">Products</a>
+<a href="/search">Search</a> <a href="/login">Log in</a> <a href="/contact">Contact</a></nav>
+<main>{body}</main>
+<script src="/static/app.js"></script>
+</body></html>"""
+
+
+def create_app(vulnerable: bool = True) -> FastAPI:
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.vulnerable = vulnerable
+
+    def page(title: str, body: str, head: str = "") -> HTMLResponse:
+        return HTMLResponse(PAGE.format(title=html.escape(title), body=body, head=head))
+
+    @app.get("/")
+    def home():
+        return page("Home", "<h1>Acme Widgets</h1><p>Quality widgets since 1999.</p>"
+                            '<p><a href="/products?category=tools">Tools</a></p>')
+
+    @app.get("/about")
+    def about():
+        return page("About", "<h1>About us</h1><p>We make widgets.</p>")
+
+    @app.get("/products")
+    def products(category: str = "all"):
+        return page("Products", f"<h1>Products</h1><p>Category: {html.escape(category)}</p>"
+                                '<ul><li><a href="/item?id=1">Hammer</a></li>'
+                                '<li><a href="/item?id=2">Wrench</a></li></ul>')
+
+    @app.get("/contact")
+    def contact():
+        return page("Contact", '<h1>Contact</h1><form method="post" action="/contact">'
+                               '<input name="email"><textarea name="message"></textarea>'
+                               '<button>Send</button></form>')
+
+    @app.post("/contact")
+    def contact_post():
+        return page("Contact", "<p>Thanks!</p>")
+
+    @app.get("/static/app.js")
+    def app_js():
+        js = "fetch('/api/items').then(r => r.json()).then(console.log);\n"
+        return Response(js, media_type="application/javascript")
+
+    @app.get("/api/items")
+    def items():
+        return [{"id": 1, "name": "Hammer"}, {"id": 2, "name": "Wrench"}]
+
+    @app.get("/robots.txt")
+    def robots():
+        return PlainTextResponse("User-agent: *\nDisallow: /internal/\nSitemap: /sitemap.xml\n")
+
+    @app.get("/sitemap.xml")
+    def sitemap(request: Request):
+        base = str(request.base_url).rstrip("/")
+        return Response(f'<?xml version="1.0"?><urlset><url><loc>{base}/about</loc></url>'
+                        f'<url><loc>{base}/products</loc></url></urlset>',
+                        media_type="application/xml")
+
+    @app.get("/internal/")
+    def internal():
+        return page("Internal", "<p>Staff only.</p>")
+
+    return app
