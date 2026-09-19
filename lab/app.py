@@ -37,6 +37,14 @@ def create_app(vulnerable: bool = True) -> FastAPI:
         return page("Home", "<h1>Acme Widgets</h1><p>Quality widgets since 1999.</p>"
                             '<p><a href="/products?category=tools">Tools</a></p>')
 
+    @app.get("/session")
+    def session():
+        r = page("Session", "<p>Session started.</p>")
+        r.set_cookie("sessionid", "lab-session", httponly=not vulnerable, secure=not vulnerable,
+                     samesite=None if vulnerable else "lax")
+        r.set_cookie("theme", "light")
+        return r
+
     @app.get("/about")
     def about():
         return page("About", "<h1>About us</h1><p>We make widgets.</p>")

@@ -29,6 +29,19 @@ class Cancelled(Exception):
     pass
 
 
+def _merge_headers(items) -> dict[str, str]:
+    """Lowercase header dict. Repeated headers are joined; Set-Cookie with
+    newlines, because cookie values may themselves contain commas."""
+    out: dict[str, str] = {}
+    for k, v in items:
+        k = k.lower()
+        if k in out:
+            out[k] += ("\n" if k == "set-cookie" else ", ") + v
+        else:
+            out[k] = v
+    return out
+
+
 class Client:
     def __init__(self, scope: Scope, cfg: Settings = default_settings,
                  rps: float | None = None):
@@ -117,7 +130,7 @@ class Client:
             request_body=(data if isinstance(data, str) else
                           "&".join(f"{k}={v}" for k, v in data.items()) if data else None),
             status=resp.status_code,
-            response_headers={k.lower(): v for k, v in resp.headers.multi_items()},
+            response_headers=_merge_headers(resp.headers.multi_items()),
             response_body=body,
             elapsed=elapsed,
         )

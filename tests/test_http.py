@@ -50,3 +50,10 @@ async def test_body_cap(vuln_lab):
     async with await make(vuln_lab, max_body=50) as c:
         ex = await c.get(vuln_lab + "/")
     assert len(ex.response_body) <= 50
+
+
+async def test_keeps_every_set_cookie(vuln_lab):
+    async with await make(vuln_lab) as c:
+        ex = await c.get(vuln_lab + "/session")
+    cookies = ex.response_headers["set-cookie"].split("\n")
+    assert len(cookies) == 2
