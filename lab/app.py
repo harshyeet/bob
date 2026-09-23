@@ -19,7 +19,7 @@ PAGE = """<!doctype html>
 {head}</head>
 <body>
 <nav><a href="/">Home</a> <a href="/about">About</a> <a href="/products">Products</a>
-<a href="/search">Search</a> <a href="/login">Log in</a> <a href="/contact">Contact</a></nav>
+<a href="/search">Search</a> <a href="/login">Log in</a> <a href="/contact">Contact</a> <a href="/session">Session</a></nav>
 <main>{body}</main>
 <script src="/static/app.js"></script>
 </body></html>"""
