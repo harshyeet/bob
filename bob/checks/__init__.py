@@ -93,6 +93,7 @@ def evidence(summary: str, ex: Exchange, needle: str | None = None,
 def load_all() -> dict[str, CheckInfo]:
     """Import every check module so they register themselves."""
     from . import (  # noqa: F401
+        cookies,
         headers,
     )
     return REGISTRY
