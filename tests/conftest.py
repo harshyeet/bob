@@ -21,7 +21,8 @@ class _Server(uvicorn.Server):
 
 def _serve(app) -> tuple[str, _Server]:
     port = _free_port()
-    server = _Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    server = _Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning",
+                                          server_header=False))
     threading.Thread(target=server.run, daemon=True).start()
     deadline = time.time() + 10
     while not server.started:

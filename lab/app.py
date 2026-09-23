@@ -29,6 +29,20 @@ def create_app(vulnerable: bool = True) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.state.vulnerable = vulnerable
 
+    @app.middleware("http")
+    async def headers(request: Request, call_next):
+        response = await call_next(request)
+        if vulnerable:
+            response.headers["Server"] = "nginx/1.18.0"
+            response.headers["X-Powered-By"] = "PHP/7.4.3"
+        else:
+            response.headers["Server"] = "nginx"
+            response.headers["Content-Security-Policy"] = (
+                "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'")
+            response.headers["X-Content-Type-Options"] = "nosniff"
+            response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        return response
+
     def page(title: str, body: str, head: str = "") -> HTMLResponse:
         return HTMLResponse(PAGE.format(title=html.escape(title), body=body, head=head))
 
