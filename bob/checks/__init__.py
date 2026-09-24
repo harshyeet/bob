@@ -94,6 +94,7 @@ def load_all() -> dict[str, CheckInfo]:
     """Import every check module so they register themselves."""
     from . import (  # noqa: F401
         cookies,
+        exposure,
         headers,
     )
     return REGISTRY
