@@ -49,7 +49,7 @@ def create_app(vulnerable: bool = True) -> FastAPI:
     @app.get("/")
     def home():
         return page("Home", "<h1>Acme Widgets</h1><p>Quality widgets since 1999.</p>"
-                            '<p><a href="/products?category=tools">Tools</a></p>')
+                            '<p><a href="/products?category=tools">Tools</a> <a href="/report?year=2026">Report</a> <a href="/uploads/">Uploads</a></p>')
 
     @app.get("/session")
     def session():
@@ -102,6 +102,20 @@ def create_app(vulnerable: bool = True) -> FastAPI:
     @app.get("/internal/")
     def internal():
         return page("Internal", "<p>Staff only.</p>")
+
+    @app.get("/uploads/")
+    def uploads():
+        if vulnerable:
+            return HTMLResponse("<html><head><title>Index of /uploads/</title></head><body><h1>Index of /uploads/</h1>"
+                                '<a href="../">../</a><a href="report.pdf">report.pdf</a></body></html>')
+        return page("Uploads", "<p>Nothing to see.</p>")
+
+    @app.get("/report")
+    def report(year: str = "2026"):
+        if vulnerable and not year.isdigit():
+            return HTMLResponse('Traceback (most recent call last):\n  File "/srv/acme/reports.py", line 42, in report\n'
+                                f"    int({year!r})\nValueError: invalid literal for int()", status_code=500)
+        return page("Report", f"<p>Report for {html.escape(year)}</p>")
 
     if vulnerable:
         @app.get("/.git/HEAD")
