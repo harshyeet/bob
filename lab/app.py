@@ -103,4 +103,27 @@ def create_app(vulnerable: bool = True) -> FastAPI:
     def internal():
         return page("Internal", "<p>Staff only.</p>")
 
+    if vulnerable:
+        @app.get("/.git/HEAD")
+        def git_head():
+            return PlainTextResponse("ref: refs/heads/main\n")
+
+        @app.get("/.git/config")
+        def git_config():
+            return PlainTextResponse("[core]\n\trepositoryformatversion = 0\n")
+
+        @app.get("/.env")
+        def dotenv():
+            return PlainTextResponse("APP_ENV=production\nDB_HOST=db\nDB_PASSWORD=lab-not-a-real-password\n")
+
+        @app.get("/phpinfo.php")
+        def phpinfo():
+            return HTMLResponse("<html><head><title>PHP 7.4.3 - phpinfo()</title></head><body>phpinfo()</body></html>")
+    else:
+        # The fixed lab answers 200 for unknown paths, like many real sites do.
+        # Checks must not mistake this page for a real file.
+        @app.get("/{path:path}")
+        def soft_404(path: str):
+            return page("Not found", f"<h1>Page not found</h1><p>Sorry, {html.escape(path)} does not exist.</p>")
+
     return app
