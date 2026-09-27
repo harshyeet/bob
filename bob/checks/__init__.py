@@ -96,7 +96,9 @@ def load_all() -> dict[str, CheckInfo]:
         cookies,
         errors,
         exposure,
+        cors,
         headers,
+        integrity,
         listing,
     )
     return REGISTRY
