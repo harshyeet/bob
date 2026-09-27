@@ -98,6 +98,7 @@ def load_all() -> dict[str, CheckInfo]:
         exposure,
         cors,
         secrets,
+        tls,
         transport,
         headers,
         integrity,
