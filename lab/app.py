@@ -12,7 +12,7 @@ from __future__ import annotations
 import html
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>{title} - Acme Widgets</title>
@@ -21,6 +21,7 @@ PAGE = """<!doctype html>
 <nav><a href="/">Home</a> <a href="/about">About</a> <a href="/products">Products</a>
 <a href="/search">Search</a> <a href="/login">Log in</a> <a href="/contact">Contact</a> <a href="/session">Session</a></nav>
 <main>{body}</main>
+{cdn}
 <script src="/static/app.js"></script>
 </body></html>"""
 
@@ -44,7 +45,11 @@ def create_app(vulnerable: bool = True) -> FastAPI:
         return response
 
     def page(title: str, body: str, head: str = "") -> HTMLResponse:
-        return HTMLResponse(PAGE.format(title=html.escape(title), body=body, head=head))
+        cdn = ('<script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"' +
+               ('></script>' if vulnerable else
+                ' integrity="sha384-H6KKS1H1WwuERMSm+54dYLzjg0fKqRK5ZRyASdbrI/lwrCc6bXEmtGYr5SwvP1pZ"'
+                ' crossorigin="anonymous"></script>'))
+        return HTMLResponse(PAGE.format(title=html.escape(title), body=body, head=head, cdn=cdn))
 
     @app.get("/")
     def home():
@@ -81,8 +86,17 @@ def create_app(vulnerable: bool = True) -> FastAPI:
 
     @app.get("/static/app.js")
     def app_js():
-        js = "fetch('/api/items').then(r => r.json()).then(console.log);\n"
+        js = "fetch('/api/me', {credentials: 'include'});\nfetch('/api/items').then(r => r.json()).then(console.log);\n"
         return Response(js, media_type="application/javascript")
+
+    @app.get("/api/me")
+    def me(request: Request):
+        r = JSONResponse({"user": "alice", "email": "alice@acme.test", "csrf": "lab-token"})
+        origin = request.headers.get("origin")
+        if vulnerable and origin:
+            r.headers["Access-Control-Allow-Origin"] = origin
+            r.headers["Access-Control-Allow-Credentials"] = "true"
+        return r
 
     @app.get("/api/items")
     def items():
