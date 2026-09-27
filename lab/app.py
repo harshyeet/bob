@@ -87,7 +87,17 @@ def create_app(vulnerable: bool = True) -> FastAPI:
     @app.get("/static/app.js")
     def app_js():
         js = "fetch('/api/me', {credentials: 'include'});\nfetch('/api/items').then(r => r.json()).then(console.log);\n"
+        if vulnerable:
+            # AWS's own documentation example key, not a real credential.
+            js += "const s3 = {accessKeyId: 'AKIAIOSFODNN7EXAMPLE', region: 'us-east-1'};\n"
+            js += "//# sourceMappingURL=app.js.map\n"
         return Response(js, media_type="application/javascript")
+
+    @app.get("/static/app.js.map")
+    def app_map():
+        if not vulnerable:
+            return PlainTextResponse("not found", status_code=404)
+        return JSONResponse({"version": 3, "sources": ["src/app.ts"], "mappings": ""})
 
     @app.get("/api/me")
     def me(request: Request):
