@@ -100,6 +100,7 @@ def load_all() -> dict[str, CheckInfo]:
         csrf,
         secrets,
         tls,
+        xss,
         transport,
         headers,
         integrity,
