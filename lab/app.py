@@ -76,7 +76,8 @@ def create_app(vulnerable: bool = True) -> FastAPI:
 
     @app.get("/contact")
     def contact():
-        return page("Contact", '<h1>Contact</h1><form method="post" action="/contact">'
+        token = "" if vulnerable else '<input type="hidden" name="csrf_token" value="lab-csrf">'
+        return page("Contact", '<h1>Contact</h1><form method="post" action="/contact">' + token +
                                '<input name="email"><textarea name="message"></textarea>'
                                '<button>Send</button></form>')
 
