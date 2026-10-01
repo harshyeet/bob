@@ -74,6 +74,12 @@ def create_app(vulnerable: bool = True) -> FastAPI:
                                 '<ul><li><a href="/item?id=1">Hammer</a></li>'
                                 '<li><a href="/item?id=2">Wrench</a></li></ul>')
 
+    @app.get("/search")
+    def search(q: str = ""):
+        shown = q if vulnerable else html.escape(q)
+        result = f"<p>No results for <b>{shown}</b></p>" if q else ""
+        return page("Search", '<h1>Search</h1><form action="/search"><input name="q"><button>Go</button></form>' + result)
+
     @app.get("/contact")
     def contact():
         token = "" if vulnerable else '<input type="hidden" name="csrf_token" value="lab-csrf">'
