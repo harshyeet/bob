@@ -49,7 +49,6 @@ def _finding(point, param, how, db, evs, confidence):
 @check("sqli", "SQL injection", "A03", active=True)
 async def run(ctx: Context) -> list[Finding]:
     out = []
-    done: set[tuple] = set()
     for point, param in targets(ctx):
         try:
             base = await baseline(ctx, point)
@@ -60,22 +59,25 @@ async def run(ctx: Context) -> list[Finding]:
         original = point.params.get(param) or "1"
 
         # 1. error-based
+        error_ev, db = [], None
         try:
             broken = await send(ctx, point, param, original + "'")
             db = db_error(broken.response_body)
             if db:
+                error_ev = [evidence("A single quote causes a database error", broken)]
                 fixed = await send(ctx, point, param, original + "''")
                 if not db_error(fixed.response_body):
                     out.append(_finding(point, param, "error-based", db,
-                                        [evidence("A single quote causes a database error", broken),
-                                         evidence("An escaped quote does not", fixed)], Confidence.CONFIRMED))
-                    done.add((point.key, param))
+                                        error_ev + [evidence("An escaped quote does not", fixed)],
+                                        Confidence.CONFIRMED))
                     continue
+                # In a numeric context `1''` is still invalid SQL, so the
+                # escaped-quote test can't confirm; the boolean test below can.
         except Exception:
             continue
 
         # 2. boolean-based
-        numeric = original.isdigit()
+        numeric = original.lstrip("-").isdigit()
         pairs = ([(f"{original} AND 1=1", f"{original} AND 1=2"),
                   (f"{original} AND 7=7", f"{original} AND 7=8")] if numeric else
                  [(f"{original}' AND '1'='1", f"{original}' AND '1'='2"),
@@ -94,8 +96,12 @@ async def run(ctx: Context) -> list[Finding]:
             continue
         if len(hits) == len(pairs):
             t, f = hits[0]
-            out.append(_finding(point, param, "boolean-based", None,
+            how = "error-based and boolean-based" if db else "boolean-based"
+            out.append(_finding(point, param, how, db,
+                                error_ev +
                                 [evidence("An always-true condition returns the normal page", t),
                                  evidence("An always-false condition returns a different page", f)],
                                 Confidence.CONFIRMED))
+        elif db:
+            out.append(_finding(point, param, "error-based", db, error_ev, Confidence.FIRM))
     return out
