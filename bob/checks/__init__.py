@@ -99,6 +99,7 @@ def load_all() -> dict[str, CheckInfo]:
         cors,
         csrf,
         secrets,
+        sqli,
         tls,
         xss,
         transport,
