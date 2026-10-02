@@ -10,6 +10,7 @@ cannot hurt the machine it runs on. It binds to 127.0.0.1 only.
 from __future__ import annotations
 
 import html
+import sqlite3
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
@@ -28,6 +29,9 @@ PAGE = """<!doctype html>
 
 def create_app(vulnerable: bool = True) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    db = sqlite3.connect(":memory:", check_same_thread=False)
+    db.executescript("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT, price REAL);"
+                     "INSERT INTO items VALUES (1, 'Hammer', 9.5), (2, 'Wrench', 7.25);")
     app.state.vulnerable = vulnerable
 
     @app.middleware("http")
@@ -73,6 +77,21 @@ def create_app(vulnerable: bool = True) -> FastAPI:
         return page("Products", f"<h1>Products</h1><p>Category: {html.escape(category)}</p>"
                                 '<ul><li><a href="/item?id=1">Hammer</a></li>'
                                 '<li><a href="/item?id=2">Wrench</a></li></ul>')
+
+    @app.get("/item")
+    def item(id: str = "1"):
+        try:
+            if vulnerable:
+                row = db.execute("SELECT name, price FROM items WHERE id = " + id).fetchone()
+            else:
+                row = db.execute("SELECT name, price FROM items WHERE id = ?", (id,)).fetchone()
+        except sqlite3.Error as e:
+            if vulnerable:
+                return HTMLResponse(f"<p>sqlite3.OperationalError: {html.escape(str(e))}</p>", status_code=500)
+            row = None
+        if not row:
+            return page("Item", "<h1>Not found</h1><p>No such item.</p>")
+        return page("Item", f"<h1>{row[0]}</h1><p>Price: ${row[1]:.2f}</p>")
 
     @app.get("/search")
     def search(q: str = ""):
