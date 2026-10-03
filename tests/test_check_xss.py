@@ -3,8 +3,9 @@ from tests.helpers import run_check
 
 async def test_xss_found_and_confirmed(vuln_lab):
     f = await run_check("xss", vuln_lab)
-    assert [(x.parameter, x.url.removeprefix(vuln_lab)) for x in f] == [("q", "/search")]
-    assert f[0].confidence.value == "confirmed"
+    # /greet is also XSS: its template-injection bug echoes input unescaped.
+    assert sorted((x.parameter, x.url.removeprefix(vuln_lab)) for x in f) == [("name", "/greet"), ("q", "/search")]
+    assert all(x.confidence.value == "confirmed" for x in f)
 
 
 async def test_escaped_output_is_clean(safe_lab):
