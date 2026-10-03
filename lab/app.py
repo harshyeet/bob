@@ -9,8 +9,13 @@ cannot hurt the machine it runs on. It binds to 127.0.0.1 only.
 """
 from __future__ import annotations
 
+import asyncio
 import html
+import re
 import sqlite3
+
+from jinja2.sandbox import SandboxedEnvironment
+from starlette.responses import RedirectResponse
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
@@ -57,8 +62,13 @@ def create_app(vulnerable: bool = True) -> FastAPI:
 
     @app.get("/")
     def home():
-        return page("Home", "<h1>Acme Widgets</h1><p>Quality widgets since 1999.</p>"
-                            '<p><a href="/products?category=tools">Tools</a> <a href="/report?year=2026">Report</a> <a href="/uploads/">Uploads</a></p>')
+        links = [("/products?category=tools", "Tools"), ("/report?year=2026", "Report"),
+                 ("/uploads/", "Uploads"), ("/greet?name=friend", "Greet"), ("/ping?host=127.0.0.1", "Ping"),
+                 ("/download?file=report.txt", "Download report"), ("/go?next=/about", "About us")]
+        if vulnerable:
+            links.append(("/preview?url=https://example.com", "Preview"))
+        items = "".join(f'<li><a href="{href}">{label}</a></li>' for href, label in links)
+        return page("Home", f"<h1>Acme Widgets</h1><p>Quality widgets since 1999.</p><ul>{items}</ul>")
 
     @app.get("/session")
     def session():
@@ -92,6 +102,52 @@ def create_app(vulnerable: bool = True) -> FastAPI:
         if not row:
             return page("Item", "<h1>Not found</h1><p>No such item.</p>")
         return page("Item", f"<h1>{row[0]}</h1><p>Price: ${row[1]:.2f}</p>")
+
+    @app.get("/greet")
+    def greet(name: str = "friend"):
+        if vulnerable:
+            # Sandboxed, so {{7*7}} evaluates but code execution is blocked.
+            text = SandboxedEnvironment().from_string("Hello " + name + "!").render()
+        else:
+            text = SandboxedEnvironment(autoescape=True).from_string("Hello {{ n }}!").render(n=name)
+        return page("Greeting", f"<p>{text}</p>")
+
+    @app.get("/ping")
+    async def ping(host: str = "127.0.0.1"):
+        # Simulated shell: the vulnerable version "runs" a sleep that follows a
+        # shell separator. Nothing is ever executed.
+        if vulnerable:
+            m = re.search(r"(?:;|\||&&|\$\(|`|\n)\s*sleep (\d+)", host)
+            if m:
+                await asyncio.sleep(min(int(m.group(1)), 10))
+        return page("Ping", f"<pre>PING {html.escape(host)}: 1 packet transmitted, 1 received</pre>")
+
+    FILES = {"report.txt": "Quarterly report: widgets up 4%.",
+             "/etc/passwd": "root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1::/usr/sbin:/usr/sbin/nologin\n"}
+
+    @app.get("/download")
+    def download(file: str = "report.txt"):
+        # Simulated filesystem: the vulnerable version resolves ../ like a real path join.
+        if vulnerable:
+            path = file
+            if "../" in path or path.startswith("/"):
+                path = "/" + path.replace("../", "").lstrip("/").replace("....//", "")
+            content = FILES.get(path) or FILES.get(path.lstrip("/"))
+        else:
+            content = FILES.get(file) if "/" not in file else None
+        if content is None:
+            return PlainTextResponse("not found", status_code=404)
+        return PlainTextResponse(content)
+
+    @app.get("/go")
+    def go(next: str = "/"):
+        if not vulnerable and (not next.startswith("/") or next.startswith("//")):
+            next = "/"
+        return RedirectResponse(next, status_code=302)
+
+    @app.get("/preview")
+    def preview(url: str = "https://example.com"):
+        return page("Preview", f"<p>Link preview for {html.escape(url)} is not available.</p>")
 
     @app.get("/search")
     def search(q: str = ""):
