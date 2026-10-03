@@ -6,7 +6,7 @@ browser would. Active checks send test inputs and only run in a full scan.
 """
 from __future__ import annotations
 
-import secrets
+from secrets import token_hex  # not `import secrets`: the checks.secrets module would shadow it
 from dataclasses import dataclass, field
 from typing import Awaitable, Callable
 
@@ -49,7 +49,7 @@ class Context:
 
     def marker(self) -> str:
         """A unique, harmless string for spotting reflections."""
-        return "bob" + secrets.token_hex(4)
+        return "bob" + token_hex(4)
 
     async def not_found(self) -> Exchange | None:
         """Response for a path that cannot exist, to tell real files from
