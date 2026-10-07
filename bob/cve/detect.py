@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from ..crawler import SiteMap
 from ..models import Confidence, Software
 
-V = r"(\d+\.\d+(?:\.\d+)?(?:[-.][0-9A-Za-z]+)?)"
+V = r"(\d+\.\d+(?:\.\d+)?(?:-(?:alpha|beta|rc|pre)\.?\d*)?)"
 
 
 @dataclass
