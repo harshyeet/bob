@@ -44,3 +44,12 @@ def test_prerelease():
     d = Detector()
     d.url("https://x/js/vue-2.0.0-rc.3.min.js")
     assert d.found["vue"].version == "2.0.0-rc.3"
+
+
+def test_fingerprint_beats_banner():
+    from pathlib import Path
+    js = (Path(__file__).parent / "fixtures" / "jquery-1.12.4.min.js").read_text().split("*/", 1)[1]
+    d = Detector()
+    d.script("https://x/static/app-lib.js", js)       # no banner, no version in the name
+    assert d.found["jquery"].version == "1.12.4"
+    assert d.found["jquery"].confidence == Confidence.CONFIRMED

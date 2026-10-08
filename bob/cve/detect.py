@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass
 
 from ..crawler import SiteMap
+from . import fingerprints
 from ..models import Confidence, Software
 
 V = r"(\d+\.\d+(?:\.\d+)?(?:-(?:alpha|beta|rc|pre)\.?\d*)?)"
@@ -127,6 +128,15 @@ class Detector:
                 self.add(key, _first_group(m), Confidence.FIRM, f"{h}: {value}", note)
 
     def script(self, url: str, body: str) -> None:
+        hit = fingerprints.lookup(body)
+        if hit and hit[0] in PRODUCTS:
+            pkg, versions = hit
+            shown = versions[0] if len(versions) == 1 else f"{versions[0]}–{versions[-1]}"
+            self.add(pkg, versions[0], Confidence.CONFIRMED,
+                     f"{url} is byte-for-byte the official {PRODUCTS[pkg].name} {shown} build",
+                     None if len(versions) == 1 else
+                     f"Versions {', '.join(versions)} ship identical files; the oldest is assumed.")
+            return
         head = body[:3000]
         for key, rx in JS_BANNERS:
             m = rx.search(head) or (rx.search(body[:200000]) if key in ("lodash", "moment") else None)
