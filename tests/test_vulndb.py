@@ -46,7 +46,7 @@ def test_upgrade_target():
 async def test_lookup_ranks_kev_first_and_caches():
     calls = []
     db = Database(":memory:")
-    vdb = VulnDB(db, mock_client(calls))
+    vdb = VulnDB(db, mock_client(calls), nvd_delay=0)
     from bob.models import Confidence, Software
     sw = Software("jQuery", "1.12.4", Confidence.CONFIRMED, ecosystem="npm", package="jquery")
     vulns = await vdb.for_software(sw)
@@ -59,7 +59,7 @@ async def test_lookup_ranks_kev_first_and_caches():
 
 
 async def test_components_check_end_to_end(vuln_lab):
-    vdb = VulnDB(Database(":memory:"), mock_client([]))
+    vdb = VulnDB(Database(":memory:"), mock_client([]), nvd_delay=0)
     from bob.checks import REGISTRY, Context, load_all
     from bob.crawler import Crawler
     from bob.http import Client

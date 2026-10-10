@@ -94,11 +94,13 @@ def parse_nvd(item: dict) -> Vuln:
 
 class VulnDB:
     def __init__(self, cache: Database | None = None, client: httpx.AsyncClient | None = None,
-                 nvd_key: str | None = None):
+                 nvd_key: str | None = None, nvd_delay: float | None = None):
         self.cache = cache
         self.client = client or httpx.AsyncClient(timeout=30, headers={"User-Agent": "bob-scanner"})
         self.nvd_key = nvd_key or os.environ.get("NVD_API_KEY")
         self._nvd_lock = asyncio.Lock()
+        # NVD allows 5 requests per 30 seconds without an API key, 50 with one.
+        self.nvd_delay = nvd_delay if nvd_delay is not None else (0.6 if self.nvd_key else 6.0)
 
     async def close(self) -> None:
         await self.client.aclose()
@@ -134,8 +136,7 @@ class VulnDB:
                 if r.status_code == 404:  # not in the CPE dictionary: fall back to a match string
                     r = await self.client.get(NVD_URL, params={"virtualMatchString": name,
                                                                "resultsPerPage": 200}, headers=headers)
-                if not self.nvd_key:
-                    await asyncio.sleep(6)
+                await asyncio.sleep(self.nvd_delay)
             if r.status_code != 200:
                 raise LookupError_(f"NVD returned HTTP {r.status_code}")
             data = r.json().get("vulnerabilities", [])
