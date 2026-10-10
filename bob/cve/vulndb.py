@@ -58,7 +58,7 @@ def _cve_of(ids: list[str]) -> str | None:
     return next((i for i in ids if i.startswith("CVE-")), None)
 
 
-def parse_osv(vuln: dict) -> Vuln:
+def parse_osv(vuln: dict, package: str | None = None) -> Vuln:
     ids = [vuln["id"], *vuln.get("aliases", [])]
     cve = _cve_of(ids) or vuln["id"]
     score = None
@@ -67,7 +67,11 @@ def parse_osv(vuln: dict) -> Vuln:
             score = base_score(sev.get("score", ""))
     label = severity(score) if score is not None else \
         GHSA_SEVERITY.get(vuln.get("database_specific", {}).get("severity", ""), "unknown")
-    fixed = sorted({e["fixed"] for a in vuln.get("affected", []) for r in a.get("ranges", [])
+    # An advisory can cover several packages; only this package's fixes count.
+    affected = [a for a in vuln.get("affected", [])
+                if package is None or (a.get("package", {}).get("name") == package
+                                       and a.get("package", {}).get("ecosystem") == "npm")]
+    fixed = sorted({e["fixed"] for a in affected for r in a.get("ranges", [])
                     for e in r.get("events", []) if "fixed" in e})
     summary = vuln.get("summary") or (vuln.get("details") or "")[:200]
     url = f"https://nvd.nist.gov/vuln/detail/{cve}" if cve.startswith("CVE-") else f"https://osv.dev/vulnerability/{vuln['id']}"
@@ -116,7 +120,7 @@ class VulnDB:
                 raise LookupError_(f"OSV returned HTTP {r.status_code}")
             data = r.json().get("vulns", [])
             self._store(key, data)
-        return [parse_osv(v) for v in data]
+        return [parse_osv(v, package) for v in data]
 
     async def nvd(self, cpe: str, version: str) -> list[Vuln]:
         key = f"nvd:{cpe}:{version}"
