@@ -17,8 +17,12 @@ import sqlite3
 from jinja2.sandbox import SandboxedEnvironment
 from starlette.responses import RedirectResponse
 
+from pathlib import Path
+
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
+
+JQUERY = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "jquery-1.12.4.min.js"
 
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>{title} - Acme Widgets</title>
@@ -27,7 +31,7 @@ PAGE = """<!doctype html>
 <nav><a href="/">Home</a> <a href="/about">About</a> <a href="/products">Products</a>
 <a href="/search">Search</a> <a href="/login">Log in</a> <a href="/contact">Contact</a> <a href="/session">Session</a></nav>
 <main>{body}</main>
-{cdn}
+{cdn}{vendor}
 <script src="/static/app.js"></script>
 </body></html>"""
 
@@ -58,7 +62,8 @@ def create_app(vulnerable: bool = True) -> FastAPI:
                ('></script>' if vulnerable else
                 ' integrity="sha384-H6KKS1H1WwuERMSm+54dYLzjg0fKqRK5ZRyASdbrI/lwrCc6bXEmtGYr5SwvP1pZ"'
                 ' crossorigin="anonymous"></script>'))
-        return HTMLResponse(PAGE.format(title=html.escape(title), body=body, head=head, cdn=cdn))
+        vendor = '<script src="/static/vendor.js"></script>' if vulnerable else ""
+        return HTMLResponse(PAGE.format(title=html.escape(title), body=body, head=head, cdn=cdn, vendor=vendor))
 
     @app.get("/")
     def home():
@@ -173,6 +178,14 @@ def create_app(vulnerable: bool = True) -> FastAPI:
             # AWS's own documentation example key, not a real credential.
             js += "const s3 = {accessKeyId: 'AKIAIOSFODNN7EXAMPLE', region: 'us-east-1'};\n"
             js += "//# sourceMappingURL=app.js.map\n"
+        return Response(js, media_type="application/javascript")
+
+    @app.get("/static/vendor.js")
+    def vendor_js():
+        # jQuery 1.12.4 with its version banner removed: only a fingerprint can identify it.
+        if not vulnerable:
+            return PlainTextResponse("not found", status_code=404)
+        js = JQUERY.read_text().split("*/", 1)[1]
         return Response(js, media_type="application/javascript")
 
     @app.get("/static/app.js.map")
