@@ -171,9 +171,8 @@ class VulnDB:
     async def for_software(self, sw: Software) -> list[Vuln]:
         if not sw.version:
             return []
-        package = sw.__dict__.get("package")
-        if sw.ecosystem == "npm" and package:
-            vulns = await self.osv(package, sw.version)
+        if sw.ecosystem == "npm" and sw.package:
+            vulns = await self.osv(sw.package, sw.version)
         elif sw.cpe:
             vulns = await self.nvd(sw.cpe, sw.version)
         else:

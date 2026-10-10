@@ -103,8 +103,10 @@ class Software:
     confidence: Confidence
     evidence: list[str] = field(default_factory=list)
     ecosystem: str | None = None      # "npm" for OSV lookups
+    package: str | None = None        # package name in that ecosystem
     cpe: str | None = None            # NVD CPE vendor:product
     notes: list[str] = field(default_factory=list)
+    vulns: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         d = asdict(self)

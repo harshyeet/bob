@@ -102,8 +102,7 @@ class Detector:
         sw = self.found.get(key)
         if sw is None:
             sw = self.found[key] = Software(prod.name, version, confidence, [], prod.ecosystem,
-                                            prod.cpe)
-            sw.__dict__["package"] = prod.package
+                                            prod.package, prod.cpe)
         rank = ["tentative", "firm", "confirmed"]
         if version and (not sw.version or rank.index(confidence.value) > rank.index(sw.confidence.value)):
             sw.version = version
