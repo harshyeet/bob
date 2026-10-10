@@ -41,6 +41,8 @@ class Context:
     client: Client
     site: SiteMap
     options: dict = field(default_factory=dict)
+    vulndb: object | None = None          # cve.vulndb.VulnDB, or None to skip lookups
+    software: list = field(default_factory=list)
     _not_found: Exchange | None = None
 
     @property
@@ -94,6 +96,7 @@ def load_all() -> dict[str, CheckInfo]:
     """Import every check module so they register themselves."""
     from . import (  # noqa: F401
         cmdi,
+        components,
         cookies,
         cors,
         csrf,
