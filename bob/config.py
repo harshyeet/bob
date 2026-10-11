@@ -23,6 +23,7 @@ class Settings:
     user_agent: str = f"bob-scanner/{__version__} (authorized security testing)"
     # Scanning limits. These keep a scan polite on a production site.
     requests_per_second: float = 8.0
+    max_requests_per_second: float = 20.0   # upper bound a user can choose in the UI
     concurrency: int = 4
     max_requests: int = 3000
     max_pages: int = 150

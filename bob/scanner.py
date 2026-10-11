@@ -60,7 +60,7 @@ class Scanner:
             self.emit(scan_id, "stage", stage="crawl",
                       message=f"Crawling {scope.origin} (pinned to {', '.join(scope.pins.values())})")
 
-            rps = min(float(options.get("rps") or self.cfg.requests_per_second), 20.0)
+            rps = min(float(options.get("rps") or self.cfg.requests_per_second), self.cfg.max_requests_per_second)
             client = Client(scope, self.cfg, rps=rps)
             self.clients[scan_id] = client
             async with client:
