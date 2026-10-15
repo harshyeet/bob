@@ -1,0 +1,60 @@
+{% extends "base.html" %}{% set nav = 'home' %}
+{% block content %}
+<div class="row spread">
+  <h1>Dashboard</h1>
+  <a class="btn primary" href="/scans/new">New scan</a>
+</div>
+
+{% if not domains %}
+<div class="panel">
+  <h2 style="margin-top:0">Get started</h2>
+  <ol>
+    <li><a href="/domains">Add your domain</a> and put the TXT record bob gives you in its DNS. This proves you own it.</li>
+    <li>Click <b>Check now</b> once the record is live.</li>
+    <li>Start a scan. A quick scan only looks; a full scan also sends harmless test inputs.</li>
+  </ol>
+  <p class="muted small">You can scan <code>localhost</code> without verifying, which is handy for testing your own apps.</p>
+</div>
+{% endif %}
+
+<div class="panel">
+  <h2 style="margin-top:0">Recent scans</h2>
+  {% if scans %}
+  <table>
+    <thead><tr><th>Target</th><th>Mode</th><th>Status</th><th>Grade</th><th>Findings</th><th>Started</th></tr></thead>
+    <tbody>
+    {% for s in scans %}
+      <tr>
+        <td><a href="/scans/{{ s.id }}">{{ s.target }}</a></td>
+        <td>{{ s.mode }}</td>
+        <td class="status-{{ s.status }}">{{ s.status }}</td>
+        <td>{% if s.stats.grade %}<b class="grade-{{ s.stats.grade }}" style="color:var(--g)">{{ s.stats.grade }}</b>{% else %}–{% endif %}</td>
+        <td>
+          {% if s.stats.counts %}{% for sev, n in s.stats.counts.items() if n and sev != 'info' %}<span class="sev sev-{{ sev }}">{{ n }} {{ sev }}</span> {% else %}<span class="muted">none</span>{% endfor %}{% else %}–{% endif %}
+        </td>
+        <td class="muted">{{ s.created_at | ago }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No scans yet.</p>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <div class="row spread"><h2 style="margin:0">Domains</h2><a class="btn small" href="/domains">Manage</a></div>
+  {% if domains %}
+  <table style="margin-top:10px">
+    <tbody>
+    {% for d in domains %}
+      <tr><td><b>{{ d.name }}</b>{% if d.include_subdomains %} <span class="pill">+ subdomains</span>{% endif %}</td>
+          <td>{% if d.verified_at %}<span class="sev sev-pass">verified</span>{% else %}<span class="sev sev-medium">waiting for DNS</span>{% endif %}</td>
+          <td class="muted small">checked {{ d.last_checked | ago }}</td>
+          <td style="text-align:right">{% if d.verified_at %}<a class="btn small" href="/scans/new?target=https://{{ d.name }}">Scan</a>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">No domains added yet.</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% set nav = 'domains' %}
+{% block title %}Domains · bob{% endblock %}
+{% block content %}
+<h1>Domains</h1>
+<p class="muted">bob only scans domains whose owner has added a DNS record for it. The record is checked again before every scan, so deleting it revokes access.</p>
+{% if error %}<div class="alert error" role="alert">{{ error }}</div>{% endif %}
+
+<form class="panel" method="post" action="/domains">
+  <input type="hidden" name="token" value="{{ csrf }}">
+  <div class="field">
+    <label for="name">Domain</label>
+    <input type="text" id="name" name="name" placeholder="example.com" required autocomplete="off">
+  </div>
+  <label class="check"><input type="checkbox" name="subdomains" value="true"> Also cover all subdomains (<code>*.example.com</code>)</label>
+  <div class="row" style="margin-top:12px"><button class="btn primary">Add domain</button></div>
+</form>
+
+{% for d in domains %}
+<section class="panel" id="d-{{ d.name }}">
+  <div class="row spread">
+    <h2 style="margin:0">{{ d.name }}{% if d.include_subdomains %} <span class="pill">+ subdomains</span>{% endif %}</h2>
+    {% if d.verified_at %}<span class="sev sev-pass">verified {{ d.verified_at | ago }}</span>{% else %}<span class="sev sev-medium">not verified</span>{% endif %}
+  </div>
+  {% if not d.verified_at %}
+  <p>Add this record at your DNS provider, then click <b>Check now</b>:</p>
+  {% endif %}
+  <div class="record">
+    <span class="k">Name</span><code data-copy-src>{{ d.ins.record_name }}</code><button class="btn small" type="button" data-copy>Copy</button>
+    <span class="k">Type</span><code>{{ d.ins.record_type }}</code><span></span>
+    <span class="k">Value</span><code data-copy-src>{{ d.ins.value }}</code><button class="btn small" type="button" data-copy>Copy</button>
+  </div>
+  <p class="muted small">Some DNS providers want only <code>_bob-verify</code> as the name; they add the domain themselves.</p>
+  <div class="row">
+    <form method="post" action="/domains/{{ d.name }}/verify"><input type="hidden" name="token" value="{{ csrf }}"><button class="btn {% if not d.verified_at %}primary{% endif %}">Check now</button></form>
+    {% if d.verified_at %}<a class="btn" href="/scans/new?target=https://{{ d.name }}">Scan</a>{% endif %}
+    <form method="post" action="/domains/{{ d.name }}/delete" data-confirm="Remove {{ d.name }}? Past scans are kept."><input type="hidden" name="token" value="{{ csrf }}"><button class="btn danger">Remove</button></form>
+  </div>
+</section>
+{% endfor %}
+{% endblock %}
