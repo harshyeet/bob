@@ -211,7 +211,7 @@ def create_app(cfg: Settings = default_settings, db: Database | None = None,
         ctx = report_context(sid)
         css = (HERE / "static" / "style.css").read_text()
         js = (HERE / "static" / "report.js").read_text()
-        html = templates.get_template("report.html").render(
+        html = templates.get_template("export.html").render(
             request=request, **ctx, standalone=True, inline_css=css, inline_js=js)
         host = urlsplit(ctx["scan"]["target"]).hostname or "site"
         name = f"bob-report-{host}-{sid}.html"
