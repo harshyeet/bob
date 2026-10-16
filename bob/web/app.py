@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import secrets
 import time
 from pathlib import Path
@@ -17,6 +18,7 @@ from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup, escape
 
 from .. import __version__, report, verify
 from ..checks import load_all
@@ -41,6 +43,7 @@ def create_app(cfg: Settings = default_settings, db: Database | None = None,
     templates = Jinja2Templates(directory=HERE / "templates")
     templates.env.globals.update(version=__version__, csrf=csrf_token, modes=MODES)
     templates.env.filters["ago"] = _ago
+    templates.env.filters["md"] = _md
     templates.env.filters["duration"] = lambda s: f"{s:.0f}s" if s < 120 else f"{s / 60:.0f} min"
 
     @app.middleware("http")
@@ -54,7 +57,7 @@ def create_app(cfg: Settings = default_settings, db: Database | None = None,
                 return Response("Cross-site request refused.", status_code=403)
         response = await call_next(request)
         response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
+            "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; "
             "frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
@@ -228,6 +231,12 @@ def create_app(cfg: Settings = default_settings, db: Database | None = None,
 def _q(s: str) -> str:
     from urllib.parse import quote
     return quote(s, safe="")
+
+
+def _md(text: str) -> Markup:
+    """Escape text, then render `backticks` as code. Nothing else is interpreted."""
+    escaped = str(escape(text or ""))
+    return Markup(re.sub(r"`([^`]+)`", r"<code>\1</code>", escaped))
 
 
 def _ago(ts: float | None) -> str:
