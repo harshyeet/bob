@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% set nav = 'new' %}
+{% block title %}New scan · bob{% endblock %}
+{% block content %}
+<h1>New scan</h1>
+{% if error %}<div class="alert error" role="alert">{{ error }}</div>{% endif %}
+{% if not verified %}
+<div class="alert note">No verified domains yet. <a href="/domains">Verify one</a>, or scan a site running on <code>localhost</code>.</div>
+{% endif %}
+<form class="panel" method="post" action="/scans">
+  <input type="hidden" name="token" value="{{ csrf }}">
+  <div class="field">
+    <label for="target">Target URL</label>
+    <input type="text" id="target" name="target" value="{{ target }}" placeholder="https://example.com" required list="verified" autocomplete="off">
+    <datalist id="verified">{% for d in verified %}<option value="https://{{ d.name }}">{% endfor %}</datalist>
+  </div>
+
+  <fieldset class="field" style="border:0;padding:0;margin:0 0 14px">
+    <legend><b>Scan type</b></legend>
+    {% for key, text in modes.items() %}
+    <label class="check"><input type="radio" name="mode" value="{{ key }}" {% if key == 'quick' %}checked{% endif %}> <span><b>{{ key | capitalize }}.</b> {{ text }}</span></label>
+    {% endfor %}
+  </fieldset>
+
+  <details class="field">
+    <summary><b>Options</b></summary>
+    <div class="grid2" style="margin-top:10px">
+      <div><label for="rps">Requests per second</label><input type="number" id="rps" name="rps" value="{{ cfg.requests_per_second | int }}" min="0.5" max="{{ cfg.max_requests_per_second | int }}" step="0.5"></div>
+      <div><label for="max_pages">Max pages to crawl</label><input type="number" id="max_pages" name="max_pages" value="{{ cfg.max_pages }}" min="1" max="1000"></div>
+    </div>
+    <label class="check" style="margin-top:10px"><input type="checkbox" name="allow_post" value="true"> <span>Also test POST forms. <span class="muted">Off by default: submitting real forms can send emails or create records.</span></span></label>
+    <label class="check"><input type="checkbox" name="offline" value="true"> <span>Skip online CVE lookups. <span class="muted">Otherwise product names and versions (never your URL) are sent to OSV, NVD, CISA and FIRST.</span></span></label>
+  </details>
+
+  <label class="check"><input type="checkbox" name="confirm" value="true" required> <span>I own this site or have written permission to test it.</span></label>
+  <div class="row" style="margin-top:14px"><button class="btn primary">Start scan</button></div>
+</form>
+
+<div class="panel">
+  <h2 style="margin-top:0">What gets checked</h2>
+  <table>
+    <thead><tr><th>Check</th><th>OWASP</th><th>Type</th></tr></thead>
+    <tbody>
+    {% for c in checks %}<tr><td>{{ c.name }}</td><td><code>{{ c.owasp }}</code></td><td>{% if c.active %}<span class="pill">full scan only</span>{% else %}<span class="pill">passive</span>{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

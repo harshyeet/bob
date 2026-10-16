@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Scanning {{ scan.target }} · bob{% endblock %}
+{% block content %}
+<div class="panel" id="progress" data-scan="{{ scan.id }}">
+  <div class="row spread">
+    <div><div class="muted small">Scan #{{ scan.id }} · {{ scan.mode }}</div><div class="target">{{ scan.target }}</div></div>
+    <form method="post" action="/scans/{{ scan.id }}/cancel"><input type="hidden" name="token" value="{{ csrf }}"><button class="btn danger">Cancel</button></form>
+  </div>
+  <div class="steps">
+    <span class="step" data-step="verify">Verify ownership</span>
+    <span class="step" data-step="crawl">Crawl</span>
+    <span class="step" data-step="checks">Checks</span>
+    <span class="step" data-step="done">Report</span>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+  <p id="message" class="muted" aria-live="polite">Starting…</p>
+  <div class="grid2">
+    <div><h3>Activity</h3><div class="log" id="log"></div></div>
+    <div><h3>Findings so far</h3><div class="live-findings" id="live"><p class="muted small" id="none-yet">Nothing yet.</p></div></div>
+  </div>
+</div>
+{% endblock %}
