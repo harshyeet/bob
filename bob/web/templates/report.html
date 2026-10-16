@@ -1,0 +1,198 @@
+{% if standalone %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security report: {{ scan.target }}</title><style>{{ inline_css | safe }}</style></head>
+<body><main><div class="wrap">
+{% else %}{% extends "base.html" %}{% block title %}Report: {{ scan.target }} · bob{% endblock %}{% block content %}{% endif %}
+{% set st = scan.stats %}
+
+{% if scan.status != 'done' %}
+<div class="alert error" role="alert">
+  {% if scan.status == 'cancelled' %}This scan was cancelled.{% else %}This scan failed: {{ scan.error }}{% endif %}
+</div>
+{% if scan.status == 'failed' and 'verified domain' in (scan.error or '') %}<p><a class="btn primary" href="/domains">Go to domains</a></p>{% endif %}
+{% else %}
+
+<section class="panel">
+  <div class="hero">
+    <div class="grade grade-{{ st.grade }}" style="--score: {{ st.score }}" role="img" aria-label="Grade {{ st.grade }}, score {{ st.score }} out of 100">
+      <span>{{ st.grade }}<small>{{ st.score }}/100</small></span>
+    </div>
+    <div>
+      <div class="muted small">Security report · {{ scan.mode }} scan · {{ generated }}</div>
+      <div class="target">{{ scan.target }}</div>
+      <div class="counts">
+        {% for sev in ['critical', 'high', 'medium', 'low', 'info'] %}
+        <div class="count sev-{{ sev }}"><b>{{ counts[sev] }}</b><span>{{ sev }}</span></div>
+        {% endfor %}
+      </div>
+      <div class="stats">
+        <span><b>{{ st.pages }}</b> pages</span><span><b>{{ st.inputs }}</b> inputs</span>
+        <span><b>{{ st.requests }}</b> requests</span><span><b>{{ st.duration | duration }}</b></span>
+        <span><b>{{ software | length }}</b> components identified</span>
+      </div>
+      {% if not standalone %}
+      <div class="actions">
+        <a class="btn primary" href="/scans/{{ scan.id }}/export">Download report</a>
+        <button class="btn" type="button" data-print>Save as PDF</button>
+        <a class="btn" href="/scans/{{ scan.id }}.json">JSON</a>
+        <a class="btn" href="/scans/new?target={{ scan.target | urlencode }}">Scan again</a>
+        <form method="post" action="/scans/{{ scan.id }}/delete" data-confirm="Delete this scan?"><input type="hidden" name="token" value="{{ csrf }}"><button class="btn danger">Delete</button></form>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% if changes %}
+<section class="panel">
+  <h2 style="margin-top:0">Since the last scan</h2>
+  <p class="muted small">Compared with scan #{{ previous.id }} ({{ previous.created_at | ago }}).</p>
+  <div class="counts">
+    <div class="count sev-critical"><b>{{ changes.new | length }}</b><span>new</span></div>
+    <div class="count sev-pass"><b>{{ changes.fixed | length }}</b><span>fixed</span></div>
+    <div class="count sev-info"><b>{{ changes.unchanged | length }}</b><span>still open</span></div>
+  </div>
+  {% if changes.fixed %}<p class="small"><b>Fixed:</b> {% for f in changes.fixed %}{{ f.title }}{% if f.parameter %} (<code>{{ f.parameter }}</code>){% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+</section>
+{% endif %}
+
+{% set urgent = findings | selectattr('severity', 'in', ['critical', 'high']) | list %}
+{% if urgent %}
+<h2>Fix these first</h2>
+<div class="fixes">
+  {% for f in urgent[:3] %}
+  <a class="fix c-{{ f.severity }}" href="#f-{{ loop.index }}" data-open="f-{{ loop.index }}">
+    <span class="sev sev-{{ f.severity }}">{{ f.severity }}</span>
+    <h3>{{ f.title }}</h3>
+    <div class="muted small">{{ f.remediation | md | truncate(130) }}</div>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+
+<h2>OWASP Top 10</h2>
+<div class="owasp">
+  {% for o in owasp %}
+  <div class="tile c-{{ o.status | replace(' ', '-') }}" title="{{ o.note }}">
+    <div class="code">{{ o.code }}:2021</div>
+    <div class="name">{{ o.name }}</div>
+    <span class="sev sev-{{ o.status | replace(' ', '-') }}">{% if o.status == 'pass' %}no issues{% elif o.status in ['manual', 'not tested'] %}{{ o.status }}{% else %}{{ o.count }} issue{{ 's' if o.count != 1 }}{% endif %}</span>
+  </div>
+  {% endfor %}
+</div>
+<p class="muted small">"Manual" categories can't be tested from outside. "Not tested" means no check for that category ran in this scan type.</p>
+
+<h2>Findings <span class="muted">({{ findings | length }})</span></h2>
+{% if findings %}
+<div class="filters" role="group" aria-label="Filter by severity">
+  <button class="chip" type="button" data-filter="all" aria-pressed="true">All</button>
+  {% for sev in ['critical', 'high', 'medium', 'low', 'info'] if counts[sev] %}
+  <button class="chip" type="button" data-filter="{{ sev }}" aria-pressed="false">{{ sev | capitalize }} · {{ counts[sev] }}</button>
+  {% endfor %}
+  <button class="chip no-print" type="button" data-expand>Expand all</button>
+</div>
+{% for f in findings %}
+<details class="finding c-{{ f.severity }}" id="f-{{ loop.index }}" data-sev="{{ f.severity }}">
+  <summary>
+    <span class="sev sev-{{ f.severity }}">{{ f.severity }}</span>
+    <div>
+      <div class="title">{{ f.title }}</div>
+      <div class="meta">
+        <span class="pill">{{ f.owasp }} {{ f.owasp_name }}</span>
+        {% if f.parameter %}<span class="pill">{{ f.parameter }}</span>{% endif %}
+        {% if f.cwe %}<span class="pill">{{ f.cwe }}</span>{% endif %}
+        <span class="pill">{{ f.confidence }}</span>
+        {% if f.affected | length > 1 %}<span class="pill">{{ f.affected | length }} places</span>{% endif %}
+      </div>
+    </div>
+  </summary>
+  <div class="body">
+    <h4>What's wrong</h4>
+    <p>{{ f.description | md }}</p>
+
+    {% if f.cves %}
+    <h4>Known vulnerabilities</h4>
+    <table class="cves">
+      <thead><tr><th>ID</th><th>Severity</th><th>Exploit likelihood (EPSS)</th><th>Summary</th></tr></thead>
+      <tbody>
+      {% for v in f.cves[:15] %}
+      <tr>
+        <td><a href="{{ v.url }}" target="_blank" rel="noopener noreferrer">{{ v.id }}</a>{% if v.kev %}<span class="kev" title="In CISA's Known Exploited Vulnerabilities catalog">KEV</span>{% endif %}</td>
+        <td><span class="sev sev-{{ v.severity if v.severity in ['critical','high','medium','low'] else 'info' }}">{{ v.severity }}{% if v.score %} {{ v.score }}{% endif %}</span></td>
+        <td>{% if v.epss is not none %}{{ '%.1f' | format(v.epss * 100) }}%{% else %}<span class="muted">–</span>{% endif %}</td>
+        <td class="small">{{ v.summary | truncate(160) }}{% if v.fixed %} <span class="muted">Fixed in {{ v.fixed | join(', ') }}.</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if f.cves | length > 15 %}<p class="muted small">…and {{ f.cves | length - 15 }} more.</p>{% endif %}
+    {% endif %}
+
+    {% if f.evidence %}
+    <h4>Evidence</h4>
+    {% for ev in f.evidence %}
+    <details class="evidence" {% if loop.first %}open{% endif %}>
+      <summary>{{ ev.summary }}</summary>
+      {% if ev.request and ev.response %}
+      <div class="ev-grid"><div><div class="muted small">Request</div><pre>{{ ev.request }}</pre></div><div><div class="muted small">Response</div><pre>{{ ev.response }}</pre></div></div>
+      {% elif ev.request or ev.response %}<pre>{{ ev.request or ev.response }}</pre>{% endif %}
+    </details>
+    {% endfor %}
+    {% endif %}
+
+    {% if f.affected | length > 1 or (f.affected and f.affected[0] != f.url) %}
+    <h4>Where</h4>
+    <ul class="affected">{% for u in f.affected[:20] %}<li>{{ u }}</li>{% endfor %}</ul>
+    {% if f.affected | length > 20 %}<p class="muted small">…and {{ f.affected | length - 20 }} more.</p>{% endif %}
+    {% else %}
+    <h4>Where</h4><ul class="affected"><li>{{ f.url }}</li></ul>
+    {% endif %}
+
+    <h4>How to fix it</h4>
+    <div class="fixbox">{{ f.remediation | md }}</div>
+    {% if f.references %}<p class="small">{% for r in f.references %}<a href="{{ r }}" target="_blank" rel="noopener noreferrer">{{ r | replace('https://', '') | truncate(60) }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+  </div>
+</details>
+{% endfor %}
+{% else %}
+<div class="panel empty">No issues found. That doesn't prove the site is secure, only that these checks found nothing.</div>
+{% endif %}
+
+<h2>Software and versions</h2>
+<div class="panel">
+  {% if software %}
+  <table>
+    <thead><tr><th>Software</th><th>Version</th><th>Confidence</th><th>Known CVEs</th><th>How it was identified</th></tr></thead>
+    <tbody>
+    {% for s in software %}
+    <tr>
+      <td><b>{{ s.name }}</b></td>
+      <td>{{ s.version or '–' }}</td>
+      <td><span class="pill">{{ s.confidence }}</span></td>
+      <td>{% if s.vulns %}<span class="sev sev-{{ 'critical' if s.vulns | selectattr('kev') | list else 'medium' }}">{{ s.vulns | length }}</span>{% else %}<span class="muted">{% if scan.options.offline %}not looked up{% else %}none known{% endif %}</span>{% endif %}</td>
+      <td class="small">{{ s.evidence | join('; ') | truncate(160) }}{% for n in s.notes %}<br><span class="muted">{{ n }}</span>{% endfor %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">No software versions could be identified.</p>{% endif %}
+</div>
+
+<h2>Scan details</h2>
+<div class="panel small">
+  <table>
+    <tr><th>Target</th><td>{{ scan.target }}{% if st.pins %} <span class="muted">(pinned to {{ st.pins.values() | join(', ') }})</span>{% endif %}</td></tr>
+    <tr><th>Scan type</th><td>{{ scan.mode }}: {{ modes[scan.mode] }}</td></tr>
+    <tr><th>Limits</th><td>{{ scan.options.rps }} requests/s, up to {{ scan.options.max_pages }} pages; POST forms {{ 'tested' if scan.options.allow_post else 'not submitted' }}</td></tr>
+    {% if st.skipped_unsafe %}<tr><th>Not visited</th><td>Links that looked like they change data (log out, delete…): {{ st.skipped_unsafe | length }}<br><span class="muted">{{ st.skipped_unsafe[:5] | join(', ') }}</span></td></tr>{% endif %}
+    {% if st.redirects_out %}<tr><th>Off-site redirects</th><td>Not followed: {% for a, b in st.redirects_out[:5] %}{{ a }} → {{ b }}{% if not loop.last %}; {% endif %}{% endfor %}</td></tr>{% endif %}
+    {% if st.crawl_errors %}<tr><th>Errors</th><td>{{ st.crawl_errors | join('; ') }}</td></tr>{% endif %}
+  </table>
+  <p class="muted">An automated scan finds common, detectable problems. It can't find logic flaws, broken authorization between users, or issues behind a login. Treat "no findings" as a good start, not a clean bill of health.</p>
+</div>
+{% endif %}
+
+{% if standalone %}
+<footer class="footer">Generated by bob {{ version }} on {{ generated }}.</footer>
+</div></main><script>{{ inline_js | safe }}</script></body></html>
+{% else %}{% endblock %}{% endif %}
