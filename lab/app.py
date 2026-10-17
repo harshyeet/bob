@@ -58,10 +58,11 @@ def create_app(vulnerable: bool = True) -> FastAPI:
         return response
 
     def page(title: str, body: str, head: str = "") -> HTMLResponse:
-        cdn = ('<script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"' +
-               ('></script>' if vulnerable else
-                ' integrity="sha384-H6KKS1H1WwuERMSm+54dYLzjg0fKqRK5ZRyASdbrI/lwrCc6bXEmtGYr5SwvP1pZ"'
-                ' crossorigin="anonymous"></script>'))
+        # Vulnerable: an outdated Lodash with no integrity check. Fixed: current release, pinned by hash.
+        cdn = ('<script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>' if vulnerable else
+               '<script src="https://cdn.jsdelivr.net/npm/lodash@4.18.1/lodash.min.js"'
+               ' integrity="sha384-jC7q3III065vSuJ5pJ5KABQTNoQYM3PkN9JDtaoCro/okpUkD6IKqkYr3D8hXxBp"'
+               ' crossorigin="anonymous"></script>')
         vendor = '<script src="/static/vendor.js"></script>' if vulnerable else ""
         return HTMLResponse(PAGE.format(title=html.escape(title), body=body, head=head, cdn=cdn, vendor=vendor))
 
