@@ -59,7 +59,7 @@
   <a class="fix c-{{ f.severity }}" href="#f-{{ loop.index }}" data-open="f-{{ loop.index }}">
     <span class="sev sev-{{ f.severity }}">{{ f.severity }}</span>
     <h3>{{ f.title }}</h3>
-    <div class="muted small">{{ f.remediation | md | truncate(130) }}</div>
+    <div class="muted small">{{ f.remediation | truncate(130) | md }}</div>
   </a>
   {% endfor %}
 </div>
