@@ -28,7 +28,7 @@ bob = "bob.__main__:main"
 include = ["bob*"]
 
 [tool.setuptools.package-data]
-bob = ["web/templates/*.html", "web/static/*", "data/*.json"]
+bob = ["web/templates/*.html", "web/static/*.*", "web/static/fonts/*", "data/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
