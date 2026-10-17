@@ -29,7 +29,7 @@
       <div class="actions">
         <a class="btn primary" href="/scans/{{ scan.id }}/export">Download report</a>
         <button class="btn" type="button" data-print>Save as PDF</button>
-        <a class="btn" href="/scans/{{ scan.id }}.json">JSON</a>
+        <a class="btn" href="/scans/{{ scan.id }}/report.json">JSON</a>
         <a class="btn" href="/scans/new?target={{ scan.target | urlencode }}">Scan again</a>
         <form method="post" action="/scans/{{ scan.id }}/delete" data-confirm="Delete this scan?"><input type="hidden" name="token" value="{{ csrf }}"><button class="btn danger">Delete</button></form>
       </div>
