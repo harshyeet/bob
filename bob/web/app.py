@@ -129,7 +129,7 @@ def create_app(cfg: Settings = default_settings, db: Database | None = None,
                       checks=checks, cfg=cfg)
 
     @app.post("/scans")
-    def start_scan(target: str = Form(...), mode: str = Form("quick"), rps: float = Form(8),
+    async def start_scan(target: str = Form(...), mode: str = Form("quick"), rps: float = Form(8),
                    max_pages: int = Form(150), allow_post: bool = Form(False),
                    offline: bool = Form(False), confirm: bool = Form(False), token: str = Form("")):
         check_csrf(token)
@@ -220,7 +220,7 @@ def create_app(cfg: Settings = default_settings, db: Database | None = None,
         name = f"bob-report-{host}-{sid}.html"
         return HTMLResponse(html, headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
-    @app.get("/scans/{sid}.json")
+    @app.get("/scans/{sid}/report.json")
     def scan_json(sid: int):
         ctx = report_context(sid)
         return JSONResponse({k: ctx[k] for k in ("scan", "findings", "software", "counts", "owasp")})
