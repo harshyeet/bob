@@ -91,3 +91,8 @@ def test_scan_lab_and_view_report(app, vuln_lab):
         assert "<style>" in export.text
         assert 'href="/static/' not in export.text and 'src="/static/' not in export.text
         assert c.get(f"/scans/{sid}/report.json").json()["counts"]["critical"] >= 1
+
+
+def test_percent_never_rounds_to_certainty():
+    from bob.web.app import _pct
+    assert _pct(0.99999) == ">99.9%" and _pct(0.00001) == "<0.1%" and _pct(0.58123) == "58.1%"

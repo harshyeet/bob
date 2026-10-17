@@ -114,7 +114,7 @@
       <tr>
         <td><a href="{{ v.url }}" target="_blank" rel="noopener noreferrer">{{ v.id }}</a>{% if v.kev %}<span class="kev" title="In CISA's Known Exploited Vulnerabilities catalog">KEV</span>{% endif %}</td>
         <td><span class="sev sev-{{ v.severity if v.severity in ['critical','high','medium','low'] else 'info' }}">{{ v.severity }}{% if v.score %} {{ v.score }}{% endif %}</span></td>
-        <td>{% if v.epss is not none %}{{ '%.1f' | format(v.epss * 100) }}%{% else %}<span class="muted">–</span>{% endif %}</td>
+        <td>{% if v.epss is not none %}{{ v.epss | pct }}{% else %}<span class="muted">–</span>{% endif %}</td>
         <td class="small">{{ v.summary | truncate(160) }}{% if v.fixed %} <span class="muted">Fixed in {{ v.fixed | join(', ') }}.</span>{% endif %}</td>
       </tr>
       {% endfor %}

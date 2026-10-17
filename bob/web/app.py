@@ -44,6 +44,7 @@ def create_app(cfg: Settings = default_settings, db: Database | None = None,
     templates.env.globals.update(version=__version__, csrf=csrf_token, modes=MODES)
     templates.env.filters["ago"] = _ago
     templates.env.filters["md"] = _md
+    templates.env.filters["pct"] = _pct
     templates.env.filters["duration"] = lambda s: f"{s:.0f}s" if s < 120 else f"{s / 60:.0f} min"
 
     @app.middleware("http")
@@ -237,6 +238,15 @@ def _md(text: str) -> Markup:
     """Escape text, then render `backticks` as code. Nothing else is interpreted."""
     escaped = str(escape(text or ""))
     return Markup(re.sub(r"`([^`]+)`", r"<code>\1</code>", escaped))
+
+
+def _pct(p: float) -> str:
+    """Probability as a percentage that never rounds to a false 0% or 100%."""
+    if p >= 0.999:
+        return ">99.9%"
+    if p < 0.001:
+        return "<0.1%"
+    return f"{p * 100:.1f}%"
 
 
 def _ago(ts: float | None) -> str:
