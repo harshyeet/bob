@@ -1,0 +1,9 @@
+{% macro counts_line(c) -%}
+{%- set ns = namespace(any=false) -%}
+{%- for sev in ['critical', 'high', 'medium', 'low'] if c[sev] -%}{%- set ns.any = true -%}<span class="cnt s-{{ sev }}"><b>{{ c[sev] }}</b> {{ sev }}</span>{%- endfor -%}
+{%- if not ns.any %}<span class="cnt s-pass">nothing serious</span>{% endif -%}
+{%- endmacro %}
+
+{% macro sevword(sev) -%}<span class="sevword s-{{ sev }}">{{ sev }}</span>{%- endmacro %}
+
+{% macro csrf_field() -%}<input type="hidden" name="token" value="{{ csrf }}">{%- endmacro %}

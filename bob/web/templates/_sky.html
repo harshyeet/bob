@@ -1,0 +1,28 @@
+<div class="stars" aria-hidden="true">{% for x, y, s, d in stars %}<i style="left:{{ x }}%;top:{{ y }}%;--s:{{ s }}px;--d:-{{ d }}s"></i>{% endfor %}</div>
+<div class="keeper" aria-hidden="true">
+  <div class="beam"><i></i></div>
+  <svg class="tower" viewBox="0 0 120 240">
+    <defs><clipPath id="tower-shape"><path d="M44 70H76L84 206H36Z"/></clipPath></defs>
+    <circle class="lh-dark" cx="60" cy="19" r="3"/>
+    <path class="lh-dark" d="M39 41Q60 13 81 41Z"/>
+    <rect class="lh-lamp" x="46" y="41" width="28" height="22" rx="2"/>
+    <path class="lh-rail" d="M55.5 41v16M64.5 41v16"/>
+    <path class="lh-rail" fill="none" d="M38 64v-7h44v7M44 57v6M50 57v6M56 57v6M62 57v6M68 57v6M74 57v6"/>
+    <rect class="lh-dark" x="35" y="63" width="50" height="7" rx="1.5"/>
+    <g clip-path="url(#tower-shape)">
+      <rect class="lh-white" x="30" y="70" width="60" height="140"/>
+      <rect class="lh-red" x="30" y="94" width="60" height="22"/>
+      <rect class="lh-red" x="30" y="142" width="60" height="22"/>
+      <path class="lh-shade" d="M60 70H90V210H60Z"/>
+    </g>
+    <rect class="lh-lamp" x="56.5" y="122" width="7" height="12" rx="3.5" opacity=".9"/>
+    <path class="lh-dark" d="M54 206v-14a6 6 0 0 1 12 0v14Z"/>
+    <path class="lh-rock" d="M6 240C9 217 26 203 46 202H76C98 203 111 219 115 240Z"/>
+  </svg>
+  <div class="flare"></div>
+  <div class="glint"></div>
+</div>
+<div class="sea" aria-hidden="true">
+  <svg class="back" viewBox="0 0 2880 120" preserveAspectRatio="none"><path d="M0 46Q180 14 360 46T720 46T1080 46T1440 46T1800 46T2160 46T2520 46T2880 46V120H0Z"/></svg>
+  <svg class="front" viewBox="0 0 2880 120" preserveAspectRatio="none"><path d="M0 40Q180 64 360 40T720 40T1080 40T1440 40T1800 40T2160 40T2520 40T2880 40V120H0Z"/></svg>
+</div>
