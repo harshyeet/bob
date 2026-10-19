@@ -66,7 +66,8 @@ def create_app(cfg: Settings = default_settings, db: Database | None = None,
             "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; "
             "frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "no-referrer"
+        # no-referrer would make browsers send "Origin: null" on our own forms, which the check above refuses.
+        response.headers["Referrer-Policy"] = "same-origin"
         return response
 
     def check_csrf(token: str) -> None:

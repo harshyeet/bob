@@ -96,3 +96,9 @@ def test_scan_lab_and_view_report(app, vuln_lab):
 def test_percent_never_rounds_to_certainty():
     from bob.web.app import _pct
     assert _pct(0.99999) == ">99.9%" and _pct(0.00001) == "<0.1%" and _pct(0.58123) == "58.1%"
+
+
+def test_referrer_policy_lets_browsers_send_our_origin(client):
+    # With no-referrer, browsers send "Origin: null" on form posts and every form was refused.
+    r = client.get("/")
+    assert r.headers["referrer-policy"] == "same-origin"
