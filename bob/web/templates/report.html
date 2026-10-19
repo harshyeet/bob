@@ -1,3 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Report: {{ scan.target }} · bob{% endblock %}
+{% block title %}Report: {{ scan.target | host }} · bob{% endblock %}
+{% block size %}medium{% endblock %}
+{% block sceneclass %}{% if scan.status == 'done' %}lamp-{{ scan.stats.grade }}{% endif %}{% endblock %}
+{% block head %}{% include "report_head.html" %}{% endblock %}
 {% block content %}{% include "report_body.html" %}{% endblock %}

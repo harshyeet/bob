@@ -1,0 +1,12 @@
+<p class="kicker">security report · {{ scan.mode }} scan · {{ generated }}</p>
+<h1 class="host">{{ scan.target | host }}</h1>
+{% if scan.status == 'done' %}
+<div class="verdict">
+  <span class="grade" role="img" aria-label="Grade {{ scan.stats.grade }}">{{ scan.stats.grade }}</span>
+  <p><b>{{ scan.stats.score }}</b><span class="of"> / 100</span><br>{{ verdicts[scan.stats.grade] }}</p>
+</div>
+{% elif scan.status == 'cancelled' %}
+<p class="lede">This scan was cancelled before it finished.</p>
+{% else %}
+<p class="lede">This scan didn't finish: {{ scan.error }}</p>
+{% endif %}
