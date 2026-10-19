@@ -7,7 +7,9 @@ Two protections matter because this app can start scans:
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
+import random
 import re
 import secrets
 import time
@@ -21,6 +23,7 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup, escape
 
 from .. import __version__, report, verify
+from ..models import OWASP
 from ..checks import load_all
 from ..config import Settings, settings as default_settings
 from ..db import Database
@@ -41,7 +44,9 @@ def create_app(cfg: Settings = default_settings, db: Database | None = None,
     app.state.db, app.state.manager, app.state.csrf = db, manager, csrf_token
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     templates = Jinja2Templates(directory=HERE / "templates")
-    templates.env.globals.update(version=__version__, csrf=csrf_token, modes=MODES)
+    templates.env.globals.update(version=__version__, csrf=csrf_token, modes=MODES, stars=STARS,
+                                 verdicts=VERDICTS, severities=report.SEVERITIES, owasp_names=OWASP)
+    templates.env.filters["host"] = _host
     templates.env.filters["ago"] = _ago
     templates.env.filters["md"] = _md
     templates.env.filters["pct"] = _pct
@@ -213,10 +218,10 @@ def create_app(cfg: Settings = default_settings, db: Database | None = None,
     @app.get("/scans/{sid}/export")
     def export_scan(request: Request, sid: int):
         ctx = report_context(sid)
-        css = (HERE / "static" / "style.css").read_text()
-        js = (HERE / "static" / "report.js").read_text()
+        static = HERE / "static"
         html = templates.get_template("export.html").render(
-            request=request, **ctx, standalone=True, inline_css=css, inline_js=js)
+            request=request, **ctx, standalone=True, inline_css=_inline_fonts((static / "style.css").read_text()),
+            inline_js=(static / "report.js").read_text(), inline_theme=(static / "theme.js").read_text())
         host = urlsplit(ctx["scan"]["target"]).hostname or "site"
         name = f"bob-report-{host}-{sid}.html"
         return HTMLResponse(html, headers={"Content-Disposition": f'attachment; filename="{name}"'})
@@ -232,6 +237,36 @@ def create_app(cfg: Settings = default_settings, db: Database | None = None,
 def _q(s: str) -> str:
     from urllib.parse import quote
     return quote(s, safe="")
+
+
+# A fixed star field, so every page shows the same sky.
+_rng = random.Random(1987)
+STARS = [(round(_rng.uniform(0, 100), 2), round(_rng.uniform(0, 100), 2), _rng.choice([1, 1, 1, 1.5, 2]),
+          round(_rng.uniform(0, 4.5), 2)) for _ in range(80)]
+STARS = [s for s in STARS if not (s[0] < 22 and s[1] < 14)]  # keep the logo clear
+
+VERDICTS = {
+    "A": "Nothing serious found.",
+    "B": "A few things to tidy up.",
+    "C": "Real problems worth fixing soon.",
+    "D": "Serious problems. Fix these soon.",
+    "F": "Critical problems. Fix these now.",
+}
+
+
+def _host(url: str) -> str:
+    """The part of a URL people recognise: host, port and any path."""
+    parts = urlsplit(url)
+    path = parts.path.rstrip("/")
+    return (parts.netloc or url) + path
+
+
+def _inline_fonts(css: str) -> str:
+    """Embed the bundled fonts so a downloaded report looks the same offline."""
+    def embed(m: re.Match) -> str:
+        data = (HERE / "static" / "fonts" / m.group(1)).read_bytes()
+        return f"url(data:font/woff2;base64,{base64.b64encode(data).decode()})"
+    return re.sub(r"url\(/static/fonts/([\w.-]+\.woff2)\)", embed, css)
 
 
 def _md(text: str) -> Markup:
