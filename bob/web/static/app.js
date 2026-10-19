@@ -30,6 +30,7 @@
   const live = document.getElementById("live");
   const bar = document.getElementById("bar");
   const message = document.getElementById("message");
+  const scene = document.querySelector(".scene");
   const order = ["verify", "crawl", "checks", "done"];
   let checksTotal = 0, checksDone = 0;
 
@@ -42,6 +43,7 @@
   }
   function stage(name) {
     const i = order.indexOf(name);
+    if (name === "done") scene.classList.remove("scanning");
     for (const el of document.querySelectorAll("[data-step]")) {
       const j = order.indexOf(el.dataset.step);
       el.classList.toggle("done", j < i);
@@ -70,10 +72,15 @@
   es.addEventListener("finding", e => {
     const d = JSON.parse(e.data);
     const none = document.getElementById("none-yet"); if (none) none.remove();
-    const row = document.createElement("div"); row.className = "item";
-    const sev = document.createElement("span"); sev.className = `sev sev-${d.severity}`; sev.textContent = d.severity;
-    const t = document.createElement("span"); t.textContent = d.title;
-    row.append(sev, t); live.appendChild(row);
+    const row = document.createElement("div"); row.className = "row";
+    const main = document.createElement("span"); main.className = "row-main";
+    const title = document.createElement("strong"); title.textContent = d.title;
+    const where = document.createElement("span"); where.textContent = d.url;
+    main.append(title, where);
+    const sev = document.createElement("span"); sev.className = `sevword s-${d.severity}`; sev.textContent = d.severity;
+    row.append(sev, main); live.prepend(row);
+    // the lamp flashes: bob spotted something
+    scene.classList.remove("spot"); void scene.offsetWidth; scene.classList.add("spot");
   });
   es.addEventListener("done", () => { stage("done"); message.textContent = "Done. Loading report…"; es.close(); setTimeout(() => location.reload(), 600); });
   es.addEventListener("error", e => {

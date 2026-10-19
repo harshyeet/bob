@@ -1,22 +1,32 @@
 {% extends "base.html" %}
-{% block title %}Scanning {{ scan.target }} · bob{% endblock %}
-{% block content %}
-<div class="panel" id="progress" data-scan="{{ scan.id }}">
-  <div class="row spread">
-    <div><div class="muted small">Scan #{{ scan.id }} · {{ scan.mode }}</div><div class="target">{{ scan.target }}</div></div>
-    <form method="post" action="/scans/{{ scan.id }}/cancel"><input type="hidden" name="token" value="{{ csrf }}"><button class="btn danger">Cancel</button></form>
-  </div>
-  <div class="steps">
-    <span class="step" data-step="verify">Verify ownership</span>
-    <span class="step" data-step="crawl">Crawl</span>
-    <span class="step" data-step="checks">Checks</span>
-    <span class="step" data-step="done">Report</span>
-  </div>
-  <div class="bar"><i id="bar"></i></div>
-  <p id="message" class="muted" aria-live="polite">Starting…</p>
-  <div class="grid2">
-    <div><h3>Activity</h3><div class="log" id="log"></div></div>
-    <div><h3>Findings so far</h3><div class="live-findings" id="live"><p class="muted small" id="none-yet">Nothing yet.</p></div></div>
-  </div>
+{% from "_macros.html" import csrf_field %}
+{% block title %}Scanning {{ scan.target | host }} · bob{% endblock %}
+{% block size %}medium{% endblock %}
+{% block sceneclass %}scanning{% endblock %}
+{% block head %}
+<div id="progress" data-scan="{{ scan.id }}">
+  <p class="kicker">scan #{{ scan.id }} · {{ scan.mode }} scan</p>
+  <h1 class="host">{{ scan.target | host }}</h1>
+  <p class="lede" id="message" aria-live="polite">Starting…</p>
+  <div class="track"><i id="bar"></i></div>
+  <ol class="steps">
+    <li class="step" data-step="verify">ownership</li>
+    <li class="step" data-step="crawl">crawl</li>
+    <li class="step" data-step="checks">checks</li>
+    <li class="step" data-step="done">report</li>
+  </ol>
 </div>
+{% endblock %}
+{% block content %}
+<section class="sec split">
+  <div>
+    <div class="sec-head"><h2>spotted so far</h2></div>
+    <div class="rows" id="live"><p class="empty" id="none-yet" style="border-top:0">Nothing yet. bob is still looking.</p></div>
+  </div>
+  <div>
+    <div class="sec-head"><h2>activity</h2></div>
+    <div class="log" id="log" role="log" aria-label="Scan activity"></div>
+  </div>
+</section>
+<form class="sec" method="post" action="/scans/{{ scan.id }}/cancel">{{ csrf_field() }}<button class="btn ghost">Cancel scan</button></form>
 {% endblock %}
