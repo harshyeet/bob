@@ -1,40 +1,51 @@
 {% extends "base.html" %}{% set nav = 'domains' %}
+{% from "_macros.html" import csrf_field %}
 {% block title %}Domains · bob{% endblock %}
+{% block head %}
+<h1>domains</h1>
+<p class="lede">bob only scans a domain once its DNS has a record that proves you own it. The record is checked again before every scan, so deleting it takes bob's access away.</p>
+{% endblock %}
 {% block content %}
-<h1>Domains</h1>
-<p class="muted">bob only scans domains whose owner has added a DNS record for it. The record is checked again before every scan, so deleting it revokes access.</p>
-{% if error %}<div class="alert error" role="alert">{{ error }}</div>{% endif %}
+{% if error %}<div class="notice error" role="alert"><p>{{ error }}</p></div>{% endif %}
 
-<form class="panel" method="post" action="/domains">
-  <input type="hidden" name="token" value="{{ csrf }}">
-  <div class="field">
-    <label for="name">Domain</label>
-    <input type="text" id="name" name="name" placeholder="example.com" required autocomplete="off">
-  </div>
-  <label class="check"><input type="checkbox" name="subdomains" value="true"> Also cover all subdomains (<code>*.example.com</code>)</label>
-  <div class="row" style="margin-top:12px"><button class="btn primary">Add domain</button></div>
-</form>
+<section class="sec">
+  <div class="sec-head"><h2>add a domain</h2></div>
+  <form method="post" action="/domains">
+    {{ csrf_field() }}
+    <div class="field">
+      <label class="label" for="name">Domain</label>
+      <input class="input big" type="text" id="name" name="name" placeholder="example.com" required autocomplete="off" autocapitalize="off" spellcheck="false">
+    </div>
+    <label class="check"><input type="checkbox" name="subdomains" value="true"><span>Also cover every subdomain, like <code>shop.example.com</code></span></label>
+    <div class="actions" style="margin-top:20px"><button class="btn">Add domain</button></div>
+  </form>
+</section>
 
-{% for d in domains %}
-<section class="panel" id="d-{{ d.name }}">
-  <div class="row spread">
-    <h2 style="margin:0">{{ d.name }}{% if d.include_subdomains %} <span class="pill">+ subdomains</span>{% endif %}</h2>
-    {% if d.verified_at %}<span class="sev sev-pass">verified {{ d.verified_at | ago }}</span>{% else %}<span class="sev sev-medium">not verified</span>{% endif %}
-  </div>
-  {% if not d.verified_at %}
-  <p>Add this record at your DNS provider, then click <b>Check now</b>:</p>
-  {% endif %}
-  <div class="record">
-    <span class="k">Name</span><code data-copy-src>{{ d.ins.record_name }}</code><button class="btn small" type="button" data-copy>Copy</button>
-    <span class="k">Type</span><code>{{ d.ins.record_type }}</code><span></span>
-    <span class="k">Value</span><code data-copy-src>{{ d.ins.value }}</code><button class="btn small" type="button" data-copy>Copy</button>
-  </div>
-  <p class="muted small">Some DNS providers want only <code>_bob-verify</code> as the name; they add the domain themselves.</p>
-  <div class="row">
-    <form method="post" action="/domains/{{ d.name }}/verify"><input type="hidden" name="token" value="{{ csrf }}"><button class="btn {% if not d.verified_at %}primary{% endif %}">Check now</button></form>
-    {% if d.verified_at %}<a class="btn" href="/scans/new?target=https://{{ d.name }}">Scan</a>{% endif %}
-    <form method="post" action="/domains/{{ d.name }}/delete" data-confirm="Remove {{ d.name }}? Past scans are kept."><input type="hidden" name="token" value="{{ csrf }}"><button class="btn danger">Remove</button></form>
+{% if domains %}
+<section class="sec">
+  <div class="sec-head"><h2>your domains</h2></div>
+  <div>
+  {% for d in domains %}
+  <article class="domain" id="d-{{ d.name }}">
+    <div class="sec-head" style="margin-bottom:6px">
+      <h2>{{ d.name }}</h2>
+      {% if d.verified_at %}<span class="status s-pass">verified {{ d.verified_at | ago }}</span>{% else %}<span class="status s-medium">not verified yet</span>{% endif %}
+    </div>
+    <p class="hint">{% if d.include_subdomains %}Covers every subdomain too. {% endif %}{% if not d.verified_at %}Add this record at your DNS provider, then press <b>Check now</b>.{% else %}Keep this record in place while you use bob.{% endif %}</p>
+    <dl class="record">
+      <div><dt>name</dt><dd data-copy-src>{{ d.ins.record_name }}</dd><button class="textbtn" type="button" data-copy>copy</button></div>
+      <div><dt>type</dt><dd>{{ d.ins.record_type }}</dd><span></span></div>
+      <div><dt>value</dt><dd data-copy-src>{{ d.ins.value }}</dd><button class="textbtn" type="button" data-copy>copy</button></div>
+    </dl>
+    <p class="hint">Some providers want just <code>_bob-verify</code> as the name and add the domain themselves. DNS changes can take a few minutes to show up.</p>
+    <div class="actions" style="margin-top:18px">
+      <form class="inline" method="post" action="/domains/{{ d.name }}/verify">{{ csrf_field() }}<button class="btn{% if d.verified_at %} ghost{% endif %}">Check now</button></form>
+      {% if d.verified_at %}<a class="link" href="/scans/new?target=https://{{ d.name }}">Scan it</a>{% endif %}
+      <form class="inline" method="post" action="/domains/{{ d.name }}/delete" data-confirm="Remove {{ d.name }}? Past scans are kept.">{{ csrf_field() }}<button class="textbtn danger">Remove</button></form>
+    </div>
+  </article>
+  {% endfor %}
   </div>
 </section>
-{% endfor %}
+{% endif %}
 {% endblock %}

@@ -33,7 +33,7 @@ def token(app):
 
 def test_dashboard(client):
     r = client.get("/")
-    assert r.status_code == 200 and "Get started" in r.text
+    assert r.status_code == 200 and "getting started" in r.text
     assert "script-src 'self'" in r.headers["content-security-policy"]
 
 

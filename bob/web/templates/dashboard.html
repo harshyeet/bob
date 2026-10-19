@@ -1,60 +1,75 @@
 {% extends "base.html" %}{% set nav = 'home' %}
+{% from "_macros.html" import counts_line %}
+{% block size %}large{% endblock %}
+{% block head %}
+<div class="intro">
+  <p class="kicker">a web scanner for sites you own</p>
+  <h1>bob keeps watch over your websites.</h1>
+  <p class="lede">It crawls your site, tests it against the OWASP Top 10, and checks your software for known CVEs. Then it tells you what to fix first, with proof.</p>
+  <div class="actions">
+    <a class="btn" href="/scans/new">Start a scan</a>
+    <a class="link" href="/domains">Verify a domain</a>
+  </div>
+</div>
+{% endblock %}
 {% block content %}
-<div class="row spread">
-  <h1>Dashboard</h1>
-  <a class="btn primary" href="/scans/new">New scan</a>
-</div>
-
-{% if not domains %}
-<div class="panel">
-  <h2 style="margin-top:0">Get started</h2>
-  <ol>
-    <li><a href="/domains">Add your domain</a> and put the TXT record bob gives you in its DNS. This proves you own it.</li>
-    <li>Click <b>Check now</b> once the record is live.</li>
-    <li>Start a scan. A quick scan only looks; a full scan also sends harmless test inputs.</li>
+{% if not domains and not scans %}
+<section class="sec">
+  <div class="sec-head"><h2>getting started</h2></div>
+  <ol class="steps-list">
+    <li><strong>Prove the site is yours.</strong><span>Add your domain and put the TXT record bob gives you in its DNS. bob checks it again before every scan.</span></li>
+    <li><strong>Choose how hard bob looks.</strong><span>A quick scan only reads pages. A full scan also sends harmless test inputs to find injection bugs.</span></li>
+    <li><strong>Read the report.</strong><span>Every finding comes with evidence and a fix. Download it as one HTML file or save it as a PDF.</span></li>
   </ol>
-  <p class="muted small">You can scan <code>localhost</code> without verifying, which is handy for testing your own apps.</p>
-</div>
+  <p class="hint" style="margin-top:16px">Sites on <code>localhost</code> don't need verifying.</p>
+</section>
 {% endif %}
 
-<div class="panel">
-  <h2 style="margin-top:0">Recent scans</h2>
+<section class="sec">
+  <div class="sec-head"><h2>recent scans</h2>{% if scans %}<a href="/scans/new">new scan</a>{% endif %}</div>
   {% if scans %}
-  <table>
-    <thead><tr><th>Target</th><th>Mode</th><th>Status</th><th>Grade</th><th>Findings</th><th>Started</th></tr></thead>
-    <tbody>
+  <div class="rows">
     {% for s in scans %}
-      <tr>
-        <td><a href="/scans/{{ s.id }}">{{ s.target }}</a></td>
-        <td>{{ s.mode }}</td>
-        <td class="status-{{ s.status }}">{{ s.status }}</td>
-        <td>{% if s.stats.grade %}<b class="grade-{{ s.stats.grade }}" style="color:var(--g)">{{ s.stats.grade }}</b>{% else %}–{% endif %}</td>
-        <td>
-          {% if s.stats.counts %}{% for sev, n in s.stats.counts.items() if n and sev != 'info' %}<span class="sev sev-{{ sev }}">{{ n }} {{ sev }}</span> {% else %}<span class="muted">none</span>{% endfor %}{% else %}–{% endif %}
-        </td>
-        <td class="muted">{{ s.created_at | ago }}</td>
-      </tr>
+    <a class="row" href="/scans/{{ s.id }}">
+      {% if s.status == 'done' %}<span class="gl g-{{ s.stats.grade }}" aria-label="Grade {{ s.stats.grade }}">{{ s.stats.grade }}</span>
+      {% else %}<span class="gl" aria-hidden="true">·</span>{% endif %}
+      <span class="row-main">
+        <strong>{{ s.target | host }}</strong>
+        <span>{{ s.mode }} scan · {{ s.created_at | ago }}</span>
+      </span>
+      <span class="row-side">
+        {% if s.status == 'done' %}{{ counts_line(s.stats.counts) }}
+        {% elif s.status in ('queued', 'running') %}<span class="status live s-medium">scanning</span>
+        {% elif s.status == 'cancelled' %}<span class="status">cancelled</span>
+        {% else %}<span class="status s-critical">failed</span>{% endif %}
+      </span>
+    </a>
     {% endfor %}
-    </tbody>
-  </table>
+  </div>
   {% else %}
-  <p class="empty">No scans yet.</p>
+  <p class="empty">No scans yet. When you run one, it shows up here.</p>
   {% endif %}
-</div>
+</section>
 
-<div class="panel">
-  <div class="row spread"><h2 style="margin:0">Domains</h2><a class="btn small" href="/domains">Manage</a></div>
+<section class="sec">
+  <div class="sec-head"><h2>domains</h2><a href="/domains">manage</a></div>
   {% if domains %}
-  <table style="margin-top:10px">
-    <tbody>
+  <div class="rows">
     {% for d in domains %}
-      <tr><td><b>{{ d.name }}</b>{% if d.include_subdomains %} <span class="pill">+ subdomains</span>{% endif %}</td>
-          <td>{% if d.verified_at %}<span class="sev sev-pass">verified</span>{% else %}<span class="sev sev-medium">waiting for DNS</span>{% endif %}</td>
-          <td class="muted small">checked {{ d.last_checked | ago }}</td>
-          <td style="text-align:right">{% if d.verified_at %}<a class="btn small" href="/scans/new?target=https://{{ d.name }}">Scan</a>{% endif %}</td></tr>
+    <div class="row">
+      <span class="row-main">
+        <strong>{{ d.name }}</strong>
+        <span>{% if d.include_subdomains %}includes subdomains · {% endif %}checked {{ d.last_checked | ago }}</span>
+      </span>
+      <span class="row-side">
+        {% if d.verified_at %}<span class="status s-pass">verified</span><a class="btn small ghost" href="/scans/new?target=https://{{ d.name }}">Scan</a>
+        {% else %}<span class="status s-medium">waiting for DNS</span>{% endif %}
+      </span>
+    </div>
     {% endfor %}
-    </tbody>
-  </table>
-  {% else %}<p class="empty">No domains added yet.</p>{% endif %}
-</div>
+  </div>
+  {% else %}
+  <p class="empty">No domains yet. <a href="/domains">Add one</a> to start scanning it.</p>
+  {% endif %}
+</section>
 {% endblock %}
