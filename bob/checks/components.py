@@ -56,7 +56,7 @@ async def run(ctx: Context) -> list[Finding]:
         desc = (f"{sw.name} {sw.version} is affected by {len(vulns)} known vulnerabilit"
                 f"{'y' if len(vulns) == 1 else 'ies'}. Most urgent: {top}.")
         if kev:
-            desc += f" {len(kev)} of them are in CISA's list of vulnerabilities exploited in the wild."
+            desc += (" One of them is" if len(kev) == 1 else f" {len(kev)} of them are") + " in CISA's list of vulnerabilities exploited in the wild."
         if sw.notes:
             desc += " Note: " + " ".join(sw.notes)
         backported = any("backports" in n for n in sw.notes)

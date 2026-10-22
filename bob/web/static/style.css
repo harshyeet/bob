@@ -325,6 +325,7 @@ form.inline { display: inline }
 .log { height: 360px; overflow: auto; padding: 14px 16px; border-radius: 12px; background: var(--code); color: var(--code-text); font: .8rem/1.7 var(--mono) }
 .log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 #live .row { padding-block: 12px; animation: rise .4s ease-out }
+#live .sevword { flex: none; width: 84px }
 @keyframes rise { from { opacity: 0; translate: 0 6px } }
 
 /* ---- small screens --------------------------------------------------- */

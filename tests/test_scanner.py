@@ -46,3 +46,13 @@ async def test_unverified_domain_is_refused():
     s = db.scan(sid)
     assert s["status"] == "failed"
     assert "not covered by a verified domain" in s["error"]
+
+
+
+async def test_unreachable_site_fails_instead_of_scoring_an_a(vuln_lab):
+    # The lab speaks plain HTTP. Over https nothing loads, which once came back as a clean "A".
+    db, sid = await scan(vuln_lab.replace("http://", "https://"), "quick")
+    s = db.scan(sid)
+    assert s["status"] == "failed"
+    assert "nothing to test" in s["error"] and "http://" in s["error"]
+    assert db.findings(sid) == []

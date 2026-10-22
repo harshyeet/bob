@@ -261,3 +261,8 @@ def create_app(vulnerable: bool = True) -> FastAPI:
             return page("Not found", f"<h1>Page not found</h1><p>Sorry, {html.escape(path)} does not exist.</p>")
 
     return app
+
+
+def create_fixed_app() -> FastAPI:
+    """The fixed twin, for `uvicorn --factory lab.app:create_fixed_app`."""
+    return create_app(vulnerable=False)

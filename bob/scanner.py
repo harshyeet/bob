@@ -73,6 +73,8 @@ class Scanner:
 
                 site = await Crawler(client, max_pages=int(options.get("max_pages") or self.cfg.max_pages),
                                      max_depth=self.cfg.max_depth, on_page=on_page).crawl()
+                if not site.pages:
+                    raise ScanError(_unreachable(scope.origin, site.errors))
                 self.emit(scan_id, "stage", stage="checks",
                           message=f"Crawled {len(site.pages)} pages, {len(site.points)} inputs, "
                                   f"{len(site.scripts)} scripts")
@@ -152,3 +154,12 @@ class ScanManager:
 
     def running(self, scan_id: int) -> bool:
         return scan_id in self.tasks
+
+
+def _unreachable(origin: str, errors: list[str]) -> str:
+    """Explain a scan that couldn't load a single page, instead of grading an empty result."""
+    reason = next((e.rsplit(": ", 1)[-1] for e in errors if not e.startswith("robots.txt")), "no response")
+    msg = f"Couldn't load {origin}/ ({reason}), so there was nothing to test. Check that the site is running"
+    if origin.startswith("https://"):
+        return msg + " and whether it uses http:// rather than https://."
+    return msg + " and the address is right."

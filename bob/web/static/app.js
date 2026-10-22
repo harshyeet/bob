@@ -69,8 +69,13 @@
       line(d.state === "error" ? `✗ ${d.name}: ${d.message}` : `✓ ${d.name} (${d.found} found)`);
     }
   });
+  const seen = new Set();
   es.addEventListener("finding", e => {
     const d = JSON.parse(e.data);
+    // one row per problem and place; the report merges repeats the same way
+    const key = `${d.severity}|${d.title}|${d.url}`;
+    if (seen.has(key)) return;
+    seen.add(key);
     const none = document.getElementById("none-yet"); if (none) none.remove();
     const row = document.createElement("div"); row.className = "row";
     const main = document.createElement("span"); main.className = "row-main";
